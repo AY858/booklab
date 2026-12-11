@@ -102,7 +102,7 @@ body.layout-page-open .pet-preview-section{max-width:600px;width:100%;margin:0 a
 </head>
 <body>
 <div class="app">
-<header class="topbar"><div class="brand">BOOK LAB v8.11.2 勒口同步</div><label class="btn primary" for="imgInput">＋ 导入页面</label><input id="imgInput" type="file" accept=".psd,image/vnd.adobe.photoshop,image/png,image/jpeg,image/webp" multiple><label class="btn" for="pdfInput" title="将单页 PDF 按顺序导入为新书帖">导入 PDF</label><button class="btn" id="idSyncButton" title="绑定 InDesign 自动导出文件夹">⟳ ID 自动同步</button><span id="idSyncStatus" style="font-size:11px;color:#9bd8c6">未绑定</span><input id="pdfInput" type="file" accept=".pdf,application/pdf"><button class="btn" id="topAutoFlipBtn">▶ 翻页动画</button><label class="btn" for="folderInput">导入文件夹</label><input id="folderInput" type="file" accept=".psd,image/*" webkitdirectory multiple><label class="btn" for="coreCoverInput" title="上传完整展开图，再按模板调整封底和封面区域">上传封面展开图</label><input id="coreCoverInput" type="file" accept=".psd,image/vnd.adobe.photoshop,image/png,image/jpeg,image/webp"><span id="coreCoverFileLabel" style="font-size:11px;color:#c7d6e9">未单独上传封面</span><label style="font-size:11px;display:flex;align-items:center;gap:4px"><input id="coreCoverReplaceEnds" type="checkbox" checked title="PDF 首尾始终以单独上传的封面替换；此选项仅影响普通图片页面">替换已有首尾页</label><label class="btn" for="uvInput">上传光油展开图</label><input id="uvInput" type="file" accept="image/png,image/jpeg,image/webp"><button class="btn" id="petFullPreview" title="核对 PET 的完整展开图">查看 PET 展开图</button><span id="petCoverFileLabel" style="font-size:11px;color:#9ad1d8;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="当前 PET 外封">默认 PET</span><label class="btn" for="petCoverInput" title="净尺寸476×249mm，不裁出血：勒口60＋封底176＋书脊4＋封面176＋勒口60">上传 PET 展开图</label><input id="petCoverInput" type="file" accept=".psd,image/vnd.adobe.photoshop,image/png,image/jpeg,image/webp"><label style="font-size:12px;color:#acd4d6;display:flex;gap:5px;align-items:center"><input id="petFlapsVisible" type="checkbox" checked>3D 显示60mm勒口</label><span style="font-size:11px;color:#9badbf" title="彩色/黑色图案不透明，白色背景近乎透明；白色图案需要另外指定白墨区域">PET：彩色不透／白底透</span><button class="btn" id="signatureBtn">16P 对轴</button><button class="btn" id="exportLayoutBtn">导出总体排版 PNG</button><button class="btn" id="exportBtn">导出工程</button><label class="btn" for="projectInput">载入工程</label><input id="projectInput" type="file" accept="application/json,.booklab"><div class="spacer"></div><button class="btn" id="soundBtn">🔊 翻页音效</button><span class="status" id="status">WebGL 曲面翻页</span></header>
+<header class="topbar"><div class="brand">BOOK LAB v8.11.2 勒口同步</div><label class="btn primary" for="imgInput">＋ 导入页面</label><input id="imgInput" type="file" accept=".psd,image/vnd.adobe.photoshop,image/png,image/jpeg,image/webp" multiple><label class="btn" for="pdfInput" title="将单页 PDF 按顺序导入为新书帖">导入 PDF</label><button class="btn" id="idSyncButton" title="绑定 InDesign 自动导出文件夹">⟳ ID 自动同步</button><span id="idSyncStatus" style="font-size:11px;color:#9bd8c6">未绑定</span><input id="pdfInput" type="file" accept=".pdf,application/pdf"><button class="btn" id="topAutoFlipBtn">▶ 翻页动画</button><label class="btn" for="folderInput">导入文件夹</label><input id="folderInput" type="file" accept=".psd,image/*" webkitdirectory multiple><label class="btn" for="coreCoverInput" title="上传完整展开图，再按模板调整封底和封面区域">上传封面展开图</label><input id="coreCoverInput" type="file" accept=".psd,image/vnd.adobe.photoshop,image/png,image/jpeg,image/webp"><span id="coreCoverFileLabel" style="font-size:11px;color:#c7d6e9">未单独上传封面</span><label style="font-size:11px;display:flex;align-items:center;gap:4px"><input id="coreCoverReplaceEnds" type="checkbox" checked title="PDF 首尾始终以单独上传的封面替换；此选项仅影响普通图片页面">替换已有首尾页</label><label class="btn" for="uvInput">上传光油展开图</label><input id="uvInput" type="file" accept="image/png,image/jpeg,image/webp"><button class="btn" id="petFullPreview" title="核对 PET 的完整展开图">查看 PET 展开图</button><span id="petCoverFileLabel" style="font-size:11px;color:#9ad1d8;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="当前 PET 外封">默认 PET</span><label class="btn" for="petCoverInput" title="净尺寸475×249mm，不裁出血：勒口58＋封底176＋书脊7＋封面176＋勒口58">上传 PET 展开图</label><input id="petCoverInput" type="file" accept=".psd,image/vnd.adobe.photoshop,image/png,image/jpeg,image/webp"><label style="font-size:12px;color:#acd4d6;display:flex;gap:5px;align-items:center"><input id="petFlapsVisible" type="checkbox" checked>3D 显示58mm勒口</label><span style="font-size:11px;color:#9badbf" title="彩色/黑色图案不透明，白色背景近乎透明；白色图案需要另外指定白墨区域">PET：彩色不透／白底透</span><button class="btn" id="signatureBtn">16P 对轴</button><button class="btn" id="exportLayoutBtn">导出总体排版 PNG</button><button class="btn" id="exportBtn">导出工程</button><label class="btn" for="projectInput">载入工程</label><input id="projectInput" type="file" accept="application/json,.booklab"><div class="spacer"></div><button class="btn" id="soundBtn">🔊 翻页音效</button><span class="status" id="status">WebGL 曲面翻页</span></header>
 <div id="bookSpecs" role="status" aria-live="polite" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:8px 14px;background:#1b1e25;border-bottom:1px solid var(--line);font-size:12px;color:#cbd3e1">
  <strong style="color:#e8ecf9">📖 本册实时规格</strong>
  <span>成品：176 × 249 mm</span>
@@ -443,9 +443,9 @@ function uploadCoverBitmap(bitmap){
  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
 }
 async function setPETCover(blob,name){const bitmap=await decodeUploadedImage(blob);try{uploadCoverBitmap(bitmap.image||bitmap)}finally{bitmap.close()}petCoverBlob=blob;if(name)petCoverName=name;const el=$('#petCoverFileLabel');if(el){el.textContent=petCoverName+' ['+(petCoverLayout==='plain'?'无襟片':'含襟片')+']';el.title=el.textContent}drawScene();if(typeof saveSoon==='function')saveSoon()}
-// PET unfolded layout (mm): 60 flap | 176 back | 4 spine | 176 front | 60 flap.
+// PET unfolded layout (mm): 58 flap | 176 back | 7 spine | 176 front | 58 flap.
 // Front artwork is on the OUTSIDE. The folded sleeve remains translucent from either side.
-const PET_PAGE=176,PET_FLAP=60,PET_SPINE=4,PET_WIDTH=PET_PAGE*2+PET_FLAP*2+PET_SPINE;
+const PET_PAGE=176,PET_FLAP=58,PET_SPINE=7,PET_WIDTH=PET_PAGE*2+PET_FLAP*2+PET_SPINE;
 const PET_UNIT=1.408/176,PET_SPINE_WORLD=PET_SPINE*PET_UNIT;
 const PET_FRONT_Z=.003,PET_BACK_Z=PET_FRONT_Z-PET_SPINE_WORLD;
 const petU=mm=>mm/(petCoverLayout==='plain'?(PET_PAGE*2+PET_SPINE):PET_WIDTH);
@@ -553,7 +553,7 @@ function drawPETCover(open,layer='back',coverTurning=false){
  gl.disable(gl.CULL_FACE);gl.depthMask(true);
  if(spread===0){
   if(layer==='back'){
-   coverPanel(0,w,-1,1,PET_BACK_Z,PET_BACK_Z,...r.back,1,true,null,false);
+   coverPanel(0,w,-1,1,PET_BACK_Z,PET_BACK_Z,...r.back,1,true,null,true);
    drawPETSpine(false,r);
    if(petOpened)coverTurnPanel(1,...r.front,1,false,r.rightFlap);
   }
@@ -575,7 +575,7 @@ function drawPETCover(open,layer='back',coverTurning=false){
    // The final PET back is owned ONLY by the foreground turn below.
    // Keeping its old right-side plane would leave a duplicate after landing.
    if(spread!==maxSpread())
-    coverPanel(0,w,-1,1,PET_BACK_Z,PET_BACK_Z,...r.back,1,true,null,false);
+    coverPanel(0,w,-1,1,PET_BACK_Z,PET_BACK_Z,...r.back,1,true,null,true);
    const finalJacket=spread===maxSpread();
    drawPETSpine(true,r,finalJacket?(petEndClosed?1:petEndTurn):0,1);
   }
@@ -632,7 +632,7 @@ async function defaultPETCover(){
 $('#petFullPreview').onclick=()=>{
  if(!petCoverBlob)return toast('请先导入 PET 外封');
  const layer=document.createElement('div');layer.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:9999;padding:30px';
- const info=document.createElement('div');info.textContent='PET 整图 476 × 249 mm｜左勒口60 / 封底176 / 书脊4 / 封面176 / 右勒口60';info.style.cssText='color:white;text-align:center';
+ const info=document.createElement('div');info.textContent='PET 整图 475 × 249 mm｜左勒口58 / 封底176 / 书脊7 / 封面176 / 右勒口58';info.style.cssText='color:white;text-align:center';
  const photo=new Image();const u=URL.createObjectURL(petCoverBlob);photo.src=u;photo.style.cssText='max-width:98%;max-height:75%;object-fit:contain;border:1px solid #53686e';
  const close=document.createElement('button');close.className='btn';close.textContent='关闭预览';const dismiss=()=>{URL.revokeObjectURL(u);layer.remove()};
  close.onclick=dismiss;layer.onclick=e=>{if(e.target===layer)dismiss()};layer.append(info,photo,close);document.body.append(layer);
