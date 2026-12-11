@@ -863,7 +863,7 @@ async function runCascadeShowcase(){
  await new Promise(resolve=>{
   function frame(now){
    // Video showcase turns at 55% of the normal cascade rate; interactive speed is unchanged.
-   animationElapsed+=Math.max(0,now-lastFrameTime)*flipSpeed*(recordingShowcase?.context?.55:1);lastFrameTime=now;
+   animationElapsed+=Math.max(0,now-lastFrameTime)*flipSpeed*(recordingShowcase?.context ? 0.55 : 1);lastFrameTime=now;
    const elapsed=animationElapsed;
    const count=final-initial;
    // Integrate a smoothly accelerating page rate: 390ms -> 85ms per page.
