@@ -1710,23 +1710,27 @@ function pdfCanvasBlob(canvas,type='image/png',quality){
 function pdfCropRect(viewport,mode='auto'){
  const unit=72/25.4,W=viewport.width,H=viewport.height;
  const targetW=176*unit,targetH=250*unit,tolerance=.6*unit;
+ const isSize=(w,h)=>Math.abs(W-w*unit)<tolerance&&Math.abs(H-h*unit)<tolerance;
+ const centerTrim=()=>{
+  if(W<targetW-tolerance||H<targetH-tolerance)throw Error('PDF 小于176×250mm，不能按此成品尺寸裁切');
+  return {x:(W-targetW)/2,y:(H-targetH)/2,width:targetW,height:targetH,cropped:true};
+ };
  if(mode==='none')return {x:0,y:0,width:W,height:H,cropped:false};
- if(mode==='bleed2'){
-  const edge=2*unit;
-  if(W<=edge*2||H<=edge*2)throw Error('PDF 页面太小，无法裁四边2mm');
+ if(mode==='bleed2'||mode==='bleed3'){
+  const edge=(mode==='bleed3'?3:2)*unit;
+  if(W<=edge*2||H<=edge*2)throw Error('PDF 页面太小，无法裁切出血');
   return {x:edge,y:edge,width:W-edge*2,height:H-edge*2,cropped:true};
  }
- const isSize=(w,h)=>Math.abs(W-w*unit)<tolerance&&Math.abs(H-h*unit)<tolerance;
- if(mode==='auto'&&isSize(176,250))return {x:0,y:0,width:W,height:H,cropped:false};
- if(mode==='auto'&&!isSize(180,254)){
-  // Preview-only mode: respect arbitrary portrait page sizes.
-  // Never blindly crop an unknown PDF or mistake a landscape spread for a page.
+ if(mode==='center')return centerTrim();
+ if(mode==='auto'){
+  // InDesign single-page PDF: 176×250mm finished; 2mm or 3mm bleed on each edge.
+  // Only trim known sizes. Do not crop arbitrary layouts or double-crop finished pages.
+  if(isSize(176,250))return {x:0,y:0,width:W,height:H,cropped:false};
+  if(isSize(180,254)||isSize(182,256))return centerTrim();
   if(W/H>=0.60&&W/H<=0.85)return {x:0,y:0,width:W,height:H,cropped:false};
   throw Error('PDF 页面比例异常，可能导出了跨页；请在 InDesign 中关闭“跨页导出”');
  }
- if(W<targetW-tolerance||H<targetH-tolerance)throw Error('PDF 小于176×250mm，不能按此成品尺寸裁切');
- const width=Math.min(W,targetW),height=Math.min(H,targetH);
- return {x:(W-width)/2,y:(H-height)/2,width,height,cropped:true};
+ throw Error('未知 PDF 裁切模式');
 }
 async function pdfPageArtwork(pdfPage,fileName,number,cropMode='auto'){
  const native=pdfPage.getViewport({scale:1});
@@ -1773,7 +1777,7 @@ async function importPDF(file){
  if(!file)return;
  if(busy||autoFlipping){toast('请先停止动画，等待当前翻页完成');return}
  const dialog=document.createElement('dialog');dialog.className='pdf-progress';
- dialog.innerHTML='<strong>导入 PDF</strong><p>PDF 第一页和最后一页只保留封面位置，不显示临时图；封面以单独上传的展开图为准。导入成功后替换当前书芯，保持 PDF 页序，默认按16/16/16/8/16P分册（共72P）；不足不补页，超过72P后按16P续分；仍可手动拆分或合并。PET 外封保留，旧书芯可整体撤销恢复。硫酸纸正反面均需在 PDF 中占 1P；导入后设置材质。</p><p><label>预览裁切 <select class="pdf-crop-mode" style="max-width:100%;background:#252932;color:white;padding:8px"><option value="auto">自动：裁掉2mm出血；净尺寸不裁</option><option value="center">按176×250mm居中裁切（含裁切标记）</option><option value="bleed2">无论页面大小，四边各裁2mm</option><option value="none">不裁切（其他尺寸）</option></select></label></p><p style="font-size:12px;color:#aeb6c5">自动支持176×250mm净页、180×254mm含出血页。带裁切标记的PDF需选居中裁切，要求成品区域位于页面中心。只处理预览，不修改原PDF。</p><progress></progress><div class="pdf-message">确认裁切方式后开始导入</div><p><button class="btn pdf-start">开始导入</button> <button class="btn pdf-cancel">取消</button></p>';
+ dialog.innerHTML='<strong>导入 PDF</strong><p>PDF 第一页和最后一页只保留封面位置，不显示临时图；封面以单独上传的展开图为准。导入成功后替换当前书芯，保持 PDF 页序，默认按16/16/16/8/16P分册（共72P）；不足不补页，超过72P后按16P续分；仍可手动拆分或合并。PET 外封保留，旧书芯可整体撤销恢复。硫酸纸正反面均需在 PDF 中占 1P；导入后设置材质。</p><p><label>预览裁切 <select class="pdf-crop-mode" style="max-width:100%;background:#252932;color:white;padding:8px"><option value="auto">自动：识别2/3mm出血并裁切至176×250mm</option><option value="center">按176×250mm居中裁切（含裁切标记）</option><option value="bleed2">四边各裁2mm</option><option value="bleed3">四边各裁3mm</option><option value="none">不裁切（其他尺寸）</option></select></label></p><p style="font-size:12px;color:#aeb6c5">自动识别176×250mm净页、180×254mm（2mm出血）及182×256mm（3mm出血）单页PDF；其他尺寸默认不裁，避免误裁。若含裁切标记，请选居中裁切；请确保成品区域居中。只裁Booklab预览和后续总览PNG，不修改原PDF。</p><progress></progress><div class="pdf-message">确认裁切方式后开始导入</div><p><button class="btn pdf-start">开始导入</button> <button class="btn pdf-cancel">取消</button></p>';
  document.body.append(dialog);dialog.showModal();busy=true;
  let cancelled=false,task=null,pdf=null,committed=false,resolveStart=null;
  dialog.querySelector('.pdf-cancel').onclick=()=>{cancelled=true;if(resolveStart)resolveStart(false);if(task)void task.destroy().catch(()=>{})};
