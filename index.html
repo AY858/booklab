@@ -736,11 +736,16 @@ function drawCoreCoverBelowFrontPET(s){
  coverPanel(0,1.408,-1,1,0,0,0,1,1,true,texture,false,core);
 }
 function drawScene(s=spread,flipState=null){const movingCover=firstCoverTurnState(flipState);fitCanvas(false);gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(!pages.length){updateIndicator();return}setupGL();drawBookStructure();drawBookBackFaces(s!==0);if(!shortRun?.noRight)drawCoreBackBelowRearPET(s);drawPETCover(s!==0,"back",!!movingCover);const P=pair(s);if(shortRun&&flipState?.feature){
- const {from,to,fold,block}=flipState;
- const A=pair(from),B=pair(to);
- drawStatic(A.l,-1,from);
- if(!shortRun.noRight)drawStatic(B.r,1,to);
- drawMesh(A.r,B.l,{mode:1,dir:1,flip:fold,curl:block ? .16 : flipState.tracing ? .56 : .84,z:.007});
+ const {flying,exposed}=flipState;
+ drawStatic(P.l,-1,s);
+ if(!shortRun.noRight)drawStatic(pair(exposed).r,1,exposed);
+ // Draw opaque sheets first so the tracing stock can show the paper behind it.
+ for(const translucent of [false,true])for(const part of flying){
+  if(!!part.tracing!==translucent)continue;
+  const {from,to,fold,block,tracing}=part;
+  drawMesh(pair(from).r,pair(to).l,{mode:1,dir:1,flip:fold,
+   curl:block ? .16 : tracing ? .56 : .77,z:.006+.003*Math.sin(Math.PI*fold)});
+ }
  }else if(flipState&&flipState.cascade){
  const {position,duration,interval}=flipState,initial=flipState.initial??0;
  const lastStarted=flipState.lastStarted??(maxSpread()-1);
@@ -2637,7 +2642,7 @@ function featureTurns(last){
   const tracing=faces.some(p=>p?.material==='tracing');
   leaves.push({from:n,to:n+1,tracing,printed:!!tracingPrintFaceInfo(faces[0])?.printed});
  }
- const width=Math.min(6,leaves.length);
+ const width=Math.min(18,leaves.length);
  let best=-Infinity,chosen=[];
  for(let i=0;i<=leaves.length-width;i++){
   const group=leaves.slice(i,i+width),center=i+1+width/2;
@@ -2646,16 +2651,14 @@ function featureTurns(last){
   if(score>best){best=score;chosen=group}
  }
  const turns=chosen.length?[{from:0,to:chosen[0].from,block:true},...chosen,{from:chosen[width-1].to,to:last,block:true}]:Array.from({length:last},(_,from)=>({from,to:from+1,block:true}));
- // Keep the existing middle-section length, sharing its time across the leaves.
- const budget=chosen.reduce((n,p)=>n+(p.tracing?3.90:1.08),0);
- const weight=chosen.reduce((n,p)=>n+(p.tracing?1.14:1.08),0);
- const scale=weight?budget/weight:1;
- let total=0;
+ // Overlap the leaves, with a slightly longer lead-in and release.
+ const span=Math.min(4.35,Math.max(1.3,turns.length*.29));
+ let beat=0,total=0;
  for(const part of turns){
-  part.move=total;
-  total+=part.block?1.7:scale*(part.tracing?1.14:1);
-  part.land=total;
-  if(!part.tracing)total+=part.block ? .08 : .08*scale;
+  part.move=beat;
+  part.land=beat+span;
+  total=part.land;
+  beat+=part.block||part===turns[turns.length-2] ? span*.62 : 1;
  }
  return {turns,total};
 }
@@ -2695,9 +2698,16 @@ async function shortMovie(save){
  spread=0;let state=null;
  if(flip&&time>6.38){
  const cursor=clamp((time-6.38)/3.10,0,1)*total;
- const part=turns.find(p=>cursor<p.land)||turns[turns.length-1];
- const eased=smoothstepPET(part.move,part.land,cursor);
- const fold=part.tracing ? .72*eased+.28*clamp((cursor-part.move)/(part.land-part.move),0,1) : eased;
+ const flying=[];
+ let exposed=0;
+ for(const part of turns){
+  if(cursor<=part.move)break;
+  exposed=part.to;
+  if(cursor>=part.land){spread=part.to;continue}
+  const u=(cursor-part.move)/(part.land-part.move);
+  const fold=.68*u*u*(3-2*u)+.32*u;
+  flying.push({...part,fold});
+ }
  const opened=smoothstepPET(0,turns[0].land,cursor);
  const closed=smoothstepPET(turns[turns.length-1].move,turns[turns.length-1].land,cursor);
  const open=opened*(1-closed);
@@ -2705,10 +2715,9 @@ async function shortMovie(save){
  cameraYaw+=.075*open+Math.PI*returnSpin;
  cameraPitch-=.09*open+.065*Math.sin(Math.PI*returnSpin);
  zoom-=.08*Math.sin(Math.PI*returnSpin);
- zoom-=.15*open;run.pivot=.704*(1-opened-closed);
- spread=fold===1?part.to:part.from;
- run.noRight=part.to===last&&fold>0;
- if(fold>0&&fold<1)state={...part,feature:true,fold};
+ zoom-=.34*(cue(6.30,6.59)-cue(9.27,9.56));run.pivot=.704*(1-opened-closed);
+ run.noRight=exposed===last;
+ if(flying.length)state={feature:true,flying,exposed};
  }
  if(run.cancel)break;
  originalDrawScene(spread,state);
@@ -2737,7 +2746,7 @@ $('#qsOpen').onclick=()=>{
  if(busy||autoFlipping||recordingShowcase)return toast('请先停止播放');
  if(!pages.length)return toast('请先导入画册');
  const plan=featureTurns(maxSpread()).turns;
- $('#qsInfo').textContent='带 PET 旋转 360° → 摊平滑离 → 快速翻阅 → 合书 → 转回正面'+(plan.some(p=>p.tracing)?' · 硫酸纸轻翻':' · 中段常速')+(!petCoverTexture?' · 未载入 PET':'')+(!uvBlob?' · 未载入 UV':'');
+ $('#qsInfo').textContent='带 PET 旋转 360° → 摊平滑离 → 连续快翻 → 合书 → 转回正面'+(plan.some(p=>p.tracing)?' · 硫酸纸轻翻':' · 中段常速')+(!petCoverTexture?' · 未载入 PET':'')+(!uvBlob?' · 未载入 UV':'');
  const v=$('#qsView'),c=v.getContext('2d');c.clearRect(0,0,v.width,v.height);
  // Show the actual opening frame instead of the editor's wrapped flap.
  const previous=[spread,petVisible,cameraYaw,cameraPitch,cameraPanX,cameraPanY,zoom,uvEnabled];
