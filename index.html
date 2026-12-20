@@ -740,7 +740,7 @@ function drawScene(s=spread,flipState=null){const movingCover=firstCoverTurnStat
  const A=pair(from),B=pair(to);
  drawStatic(A.l,-1,from);
  drawStatic(B.r,1,to);
- drawMesh(A.r,B.l,{mode:1,dir:1,flip:fold,curl:block ? .16 : .84,z:.007});
+ drawMesh(A.r,B.l,{mode:1,dir:1,flip:fold,curl:block ? .16 : flipState.tracing ? .56 : .84,z:.007});
  }else if(flipState&&flipState.cascade){
  const {position,duration,interval}=flipState,initial=flipState.initial??0;
  const lastStarted=flipState.lastStarted??(maxSpread()-1);
@@ -2646,11 +2646,16 @@ function featureTurns(last){
   if(score>best){best=score;chosen=group}
  }
  const turns=chosen.length?[{from:0,to:chosen[0].from,block:true},...chosen,{from:chosen[width-1].to,to:last,block:true}]:Array.from({length:last},(_,from)=>({from,to:from+1,block:true}));
+ // Keep the existing middle-section length, sharing its time across the leaves.
+ const budget=chosen.reduce((n,p)=>n+(p.tracing?3.90:1.08),0);
+ const weight=chosen.reduce((n,p)=>n+(p.tracing?1.14:1.08),0);
+ const scale=weight?budget/weight:1;
  let total=0;
  for(const part of turns){
-  part.start=total;total+=part.tracing ? .6 : 0;part.move=total;
-  total+=part.tracing?2.65:part.block?1.7:1;
-  part.land=total;total+=part.tracing ? .65 : .08;
+  part.move=total;
+  total+=part.block?1.7:scale*(part.tracing?1.14:1);
+  part.land=total;
+  if(!part.tracing)total+=part.block ? .08 : .08*scale;
  }
  return {turns,total};
 }
@@ -2691,7 +2696,8 @@ async function shortMovie(save){
  if(flip&&time>6.38){
  const cursor=clamp((time-6.38)/5.25,0,1)*total;
  const part=turns.find(p=>cursor<p.land)||turns[turns.length-1];
- const fold=smoothstepPET(part.move,part.land,cursor);
+ const eased=smoothstepPET(part.move,part.land,cursor);
+ const fold=part.tracing ? .72*eased+.28*clamp((cursor-part.move)/(part.land-part.move),0,1) : eased;
  const opened=smoothstepPET(0,turns[0].land,cursor);
  const closed=smoothstepPET(turns[turns.length-1].move,turns[turns.length-1].land,cursor);
  const open=opened*(1-closed);
@@ -2728,7 +2734,7 @@ $('#qsOpen').onclick=()=>{
  if(busy||autoFlipping||recordingShowcase)return toast('请先停止播放');
  if(!pages.length)return toast('请先导入画册');
  const plan=featureTurns(maxSpread()).turns;
- $('#qsInfo').textContent='带 PET 旋转 360° → 摊平滑离 → 中段翻阅 → 合至封底'+(plan.some(p=>p.tracing)?' · 硫酸纸慢翻':' · 中段常速')+(!petCoverTexture?' · 未载入 PET':'')+(!uvBlob?' · 未载入 UV':'');
+ $('#qsInfo').textContent='带 PET 旋转 360° → 摊平滑离 → 中段翻阅 → 合至封底'+(plan.some(p=>p.tracing)?' · 硫酸纸轻翻':' · 中段常速')+(!petCoverTexture?' · 未载入 PET':'')+(!uvBlob?' · 未载入 UV':'');
  const v=$('#qsView'),c=v.getContext('2d');c.clearRect(0,0,v.width,v.height);
  // Show the actual opening frame instead of the editor's wrapped flap.
  const previous=[spread,petVisible,cameraYaw,cameraPitch,cameraPanX,cameraPanY,zoom,uvEnabled];
