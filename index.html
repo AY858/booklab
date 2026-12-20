@@ -694,7 +694,7 @@ function drawBookBackFaces(open){
  const front=body.find(p=>p.material==='cover')||body[0];
  const back=[...body].reverse().find(p=>p.material==='cover'&&p!==front)||body[body.length-1];
  const thick=clamp(body.length*.00125*thicknessScale,.018,.16);
- const outside=PET_BACK_Z+.0005;
+ const outside=shortRun ? PET_BACK_Z-.003 : PET_BACK_Z+.0005;
  gl.depthMask(true);
  // Back-facing geometry: left = rear cover, right = front cover, mirrored in world coordinates.
  // The camera will see their printed art when orbiting below/behind the book.
@@ -739,7 +739,7 @@ function drawScene(s=spread,flipState=null){const movingCover=firstCoverTurnStat
  const {from,to,fold,block}=flipState;
  const A=pair(from),B=pair(to);
  drawStatic(A.l,-1,from);
- drawStatic(B.r,1,to);
+ if(!shortRun.noRight)drawStatic(B.r,1,to);
  drawMesh(A.r,B.l,{mode:1,dir:1,flip:fold,curl:block ? .16 : flipState.tracing ? .56 : .84,z:.007});
  }else if(flipState&&flipState.cascade){
  const {position,duration,interval}=flipState,initial=flipState.initial??0;
@@ -759,7 +759,7 @@ function drawScene(s=spread,flipState=null){const movingCover=firstCoverTurnStat
   const A=pair(n),B=pair(n+1);
   if(A.r||B.l)drawMesh(A.r,B.l,{mode:1,dir:1,flip:ease(progress),curl:.95,z:.007+(n-first)*.002});
  }
- }else if(!flipState){drawStatic(P.l,-1,s);if(!petVisible||!petEndClosed||s!==maxSpread())drawStatic(P.r,1,s);}else{const {dir,t,from,to}=flipState,A=pair(from),B=pair(to);if(dir>0){
+ }else if(!flipState){drawStatic(P.l,-1,s);if(!shortRun?.noRight&&(!petVisible||!petEndClosed||s!==maxSpread()))drawStatic(P.r,1,s);}else{const {dir,t,from,to}=flipState,A=pair(from),B=pair(to);if(dir>0){
     // Only stationary sheets belong in the stack. B.l is the moving
     // sheet's reverse and must not appear as a second, flat overlay.
     drawStatic(A.l,-1,from,-.012);
@@ -2694,17 +2694,20 @@ async function shortMovie(save){
  run.pivot=.704*(1-wide);run.noRight=false;
  spread=0;let state=null;
  if(flip&&time>6.38){
- const cursor=clamp((time-6.38)/5.25,0,1)*total;
+ const cursor=clamp((time-6.38)/3.10,0,1)*total;
  const part=turns.find(p=>cursor<p.land)||turns[turns.length-1];
  const eased=smoothstepPET(part.move,part.land,cursor);
  const fold=part.tracing ? .72*eased+.28*clamp((cursor-part.move)/(part.land-part.move),0,1) : eased;
  const opened=smoothstepPET(0,turns[0].land,cursor);
  const closed=smoothstepPET(turns[turns.length-1].move,turns[turns.length-1].land,cursor);
  const open=opened*(1-closed);
- cameraYaw+=.075*open;cameraPitch-=.09*open;
+ const returnSpin=cue(9.64,11.55);
+ cameraYaw+=.075*open+Math.PI*returnSpin;
+ cameraPitch-=.09*open+.065*Math.sin(Math.PI*returnSpin);
+ zoom-=.08*Math.sin(Math.PI*returnSpin);
  zoom-=.15*open;run.pivot=.704*(1-opened-closed);
  spread=fold===1?part.to:part.from;
- run.noRight=part.to===last&&fold>0&&!pair(last).r;
+ run.noRight=part.to===last&&fold>0;
  if(fold>0&&fold<1)state={...part,feature:true,fold};
  }
  if(run.cancel)break;
@@ -2734,7 +2737,7 @@ $('#qsOpen').onclick=()=>{
  if(busy||autoFlipping||recordingShowcase)return toast('请先停止播放');
  if(!pages.length)return toast('请先导入画册');
  const plan=featureTurns(maxSpread()).turns;
- $('#qsInfo').textContent='带 PET 旋转 360° → 摊平滑离 → 中段翻阅 → 合至封底'+(plan.some(p=>p.tracing)?' · 硫酸纸轻翻':' · 中段常速')+(!petCoverTexture?' · 未载入 PET':'')+(!uvBlob?' · 未载入 UV':'');
+ $('#qsInfo').textContent='带 PET 旋转 360° → 摊平滑离 → 快速翻阅 → 合书 → 转回正面'+(plan.some(p=>p.tracing)?' · 硫酸纸轻翻':' · 中段常速')+(!petCoverTexture?' · 未载入 PET':'')+(!uvBlob?' · 未载入 UV':'');
  const v=$('#qsView'),c=v.getContext('2d');c.clearRect(0,0,v.width,v.height);
  // Show the actual opening frame instead of the editor's wrapped flap.
  const previous=[spread,petVisible,cameraYaw,cameraPitch,cameraPanX,cameraPanY,zoom,uvEnabled];
