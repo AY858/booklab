@@ -347,7 +347,7 @@ function mat4View(){
  m[14]=-4.25/zoom-m[2]*px;
  return m;
 }
-function mvp(){return mat4Mul(mat4Perspective(.72,canvas.width/canvas.height,.1,30),mat4Mul(mat4View(),new Float32Array([1,0,0,0,0,249/250,0,0,0,0,1,0,0,0,0,1])))}
+function mvp(){return mat4Mul(mat4Perspective(.72,canvas.width/canvas.height,shortRun ? .85 : .1,30),mat4Mul(mat4View(),new Float32Array([1,0,0,0,0,249/250,0,0,0,0,1,0,0,0,0,1])))}
 function ensureTexture(p){if(!p)return null;if(textureCache.has(p.id))return textureCache.get(p.id);const bmp=bitmapCache.get(p.id);if(!bmp)return null;const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bmp);gl.generateMipmap(gl.TEXTURE_2D);textureCache.set(p.id,t);return t}
 const whiteTex=(()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([250,250,250,255]));return t})();
 
@@ -723,7 +723,8 @@ function drawCoreBackBelowRearPET(s){
  gl.depthMask(true);
  // Book block rear face is at -.016-thick; put printed back outside it,
  // but IN FRONT OF rear PET at -.035-thick.
- coverPanel(0,1.408,-1,1,PET_BACK_Z+.0005,PET_BACK_Z+.0005,0,1,1,true,texture,true,back);
+ const rearZ=shortRun ? PET_BACK_Z-.003 : PET_BACK_Z+.0005;
+ coverPanel(0,1.408,-1,1,rearZ,rearZ,0,1,1,true,texture,true,back);
 }
 function drawCoreCoverBelowFrontPET(s){
  if(s!==0)return;
@@ -734,7 +735,12 @@ function drawCoreCoverBelowFrontPET(s){
  gl.depthMask(true);
  coverPanel(0,1.408,-1,1,0,0,0,1,1,true,texture,false,core);
 }
-function drawScene(s=spread,flipState=null){const movingCover=firstCoverTurnState(flipState);fitCanvas(false);gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(!pages.length){updateIndicator();return}setupGL();drawBookStructure();drawBookBackFaces(s!==0);if(!shortRun?.noRight)drawCoreBackBelowRearPET(s);drawPETCover(s!==0,"back",!!movingCover);const P=pair(s);if(flipState&&flipState.cascade){
+function drawScene(s=spread,flipState=null){const movingCover=firstCoverTurnState(flipState);fitCanvas(false);gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(!pages.length){updateIndicator();return}setupGL();drawBookStructure();drawBookBackFaces(s!==0);if(!shortRun?.noRight)drawCoreBackBelowRearPET(s);drawPETCover(s!==0,"back",!!movingCover);const P=pair(s);if(shortRun&&flipState?.closing){
+ // Close the browsed stack as a single leaf, preserving both visible faces.
+ const held=pair(flipState.held);
+ drawStatic(held.r,1,flipState.held);
+ drawMesh(pair(0).r,held.l,{mode:1,dir:1,flip:flipState.fold,curl:.14,z:.007});
+ }else if(flipState&&flipState.cascade){
  const {position,duration,interval}=flipState,initial=flipState.initial??0;
  const lastStarted=flipState.lastStarted??(maxSpread()-1);
  const settled=Math.max(initial,Math.min(maxSpread(),Math.floor(position-duration/interval)+1));
@@ -2577,17 +2583,17 @@ shortDialog.innerHTML=`<div style="display:flex;align-items:center;justify-conte
 <canvas id="qsView" width="800" height="450" style="width:100%;display:block;margin:14px 0;background:repeating-conic-gradient(#33363c 0 25%,#41454b 0 50%) 0/22px 22px"></canvas>
 <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
 <select id="qsSize"><option value="1920">1080p</option><option value="2560">2K · 1440p</option><option value="3840">4K · 2160p</option></select>
-<select id="qsTime"><option>5</option><option selected>5.5</option><option>6</option></select> 秒
+<select id="qsTime"><option>5</option><option>5.5</option><option>6</option><option>8</option><option selected>10</option><option>12</option></select> 秒
 <label><input type="checkbox" id="qsAlpha" checked> 透明背景</label>
 <label><input type="checkbox" id="qsUV" checked> UV</label>
 <label><input type="checkbox" id="qsPET" checked> 展开 PET</label>
-<label><input type="checkbox" id="qsFlip" checked> 快速翻阅</label></div>
+<label><input type="checkbox" id="qsFlip" checked> 翻 4 张后合上</label></div>
 <p id="qsInfo" role="status"></p><button class="btn" id="qsPlay">预览</button> <button class="btn" id="qsSave">导出 PNG 序列 · ZIP</button>`;
 document.body.append(shortDialog);
 $('#recordShowcaseBtn').insertAdjacentHTML('afterend','<button class="btn" id="qsOpen">短片展示</button>');
 
 function shortJacket(t){
- const k=(a,b)=>smoothstepPET(a,b,t),r=petTextureRegions(),w=1.408,d=PET_SPINE_WORLD,f=petLeftMargin()*PET_UNIT;
+ const k=(a,b)=>smoothstepPET(a,b,t),r=petTextureRegions(),w=1.408,d=PET_SPINE_WORLD,f=petLeftMargin()*PET_UNIT*k(1.38,1.82);
  const open=k(1.36,2.26),lift=k(2.06,2.38),slide=k(2.56,3.22);
  const x=d*.5*open,z=.004+.10*lift,y=2.8*slide;
  const angle=Math.PI*(1-open),bend=angle*.5;
@@ -2641,22 +2647,27 @@ async function shortMovie(save){
  cameraPanX=0;cameraPanY=.06;
  const last=maxSpread(),loaded=new Set();
  async function ready(n){if(!loaded.has(n)){await ensureSpread(n);loaded.add(n)}}
+ const held=Math.min(4,last);
  await ready(0);
+ if(flip)await ready(held);
  const start=performance.now();
  for(let i=0;i<count&&!run.cancel;i++){
- const t=5.5*i/(count-1),k=(a,b)=>smoothstepPET(a,b,t);
+ const time=10*i/(count-1),t=time*.84,k=(a,b)=>smoothstepPET(a,b,t);
+ const cue=(a,b)=>smoothstepPET(a,b,time);
  const rock=k(0,.64)-k(.64,1.42),wide=jacket?k(1.21,2.1)-k(3.08,3.52):0;
- const turn=flip?k(3.32,3.76):0,end=flip?k(4.89,5.34):0;
- cameraYaw=.08-.49*rock-.08*k(1.15,2.1)+.09*turn;
- cameraPitch=-.06+.15*rock+.06*k(1.25,2.15)-.09*turn;
- zoom=1.31-.17*wide-.16*turn+.16*end;
- run.pivot=.704*(1-wide)*(1-turn)-.704*end;
+ const spin=cue(4.18,6.54),turn=flip?cue(6.50,7.16)-cue(9.08,9.78):0;
+ cameraYaw=.08-.49*rock-.08*k(1.15,2.1)+2*Math.PI*spin+.09*turn;
+ cameraPitch=-.06+.15*rock+.06*k(1.25,2.15)-.09*turn-.08*Math.sin(Math.PI*spin);
+ zoom=1.31-.17*wide-.16*turn-.10*Math.sin(Math.PI*spin);
+ run.pivot=.704*(1-wide)*(1-turn);
  spread=0;let state=null;
- if(flip&&t>3.32){
- const duration=Math.min(5,Math.max(1.35,last*.17)),position=(last-1+duration)*clamp((t-3.32)/1.88,0,1);
- run.noRight=position>last-1&&!pair(last).r;spread=Math.min(last,Math.max(0,Math.floor(position-duration)+1));
- for(let j=spread;j<=Math.min(last,Math.ceil(position));j+=3)await ready(j);
- if(spread<last)state={cascade:true,position,duration,interval:1,initial:0};
+ if(flip&&time>6.65&&time<9.78){
+ if(time<8.75){
+ const duration=1.32,position=(held-1+duration)*(time-6.65)/2.10;
+ spread=Math.min(held,Math.max(0,Math.floor(position-duration)+1));
+ state={cascade:true,position,duration,interval:1,initial:0,lastStarted:held-1};
+ }else if(time<=9.08)spread=held;
+ else state={closing:true,held,fold:1-cue(9.08,9.78)};
  }
  if(run.cancel)break;
  originalDrawScene(spread,state);
@@ -2684,9 +2695,19 @@ async function shortMovie(save){
 $('#qsOpen').onclick=()=>{
  if(busy||autoFlipping||recordingShowcase)return toast('请先停止播放');
  if(!pages.length)return toast('请先导入画册');
- $('#qsInfo').textContent='封面摇晃 → PET 摊平滑离 → 快速翻阅'+(!petCoverTexture?' · 未载入 PET':'')+(!uvBlob?' · 未载入 UV':'');
+ $('#qsInfo').textContent='封面摇晃 → PET 摊平滑离 → 旋转 360° → 翻 4 张后合上'+(!petCoverTexture?' · 未载入 PET':'')+(!uvBlob?' · 未载入 UV':'');
  const v=$('#qsView'),c=v.getContext('2d');c.clearRect(0,0,v.width,v.height);
- const scale=Math.min(v.width/canvas.width,v.height/canvas.height);c.drawImage(canvas,(v.width-canvas.width*scale)/2,(v.height-canvas.height*scale)/2,canvas.width*scale,canvas.height*scale);
+ // Show the actual opening frame instead of the editor's wrapped flap.
+ const previous=[spread,petVisible,cameraYaw,cameraPitch,cameraPanX,cameraPanY,zoom,uvEnabled];
+ try{
+ shortRun={width:960,pivot:.704};spread=0;petVisible=false;
+ cameraYaw=.08;cameraPitch=-.06;cameraPanX=0;cameraPanY=.06;zoom=1.31;uvEnabled=$('#qsUV').checked;
+ originalDrawScene(0);
+ if($('#qsPET').checked&&petCoverTexture)shortJacket(0);
+ c.drawImage(canvas,0,0,v.width,v.height);
+ }finally{
+ shortRun=null;[spread,petVisible,cameraYaw,cameraPitch,cameraPanX,cameraPanY,zoom,uvEnabled]=previous;drawScene();
+ }
  shortDialog.showModal()
 };
 $('#qsPlay').onclick=()=>shortMovie(false);$('#qsSave').onclick=()=>shortMovie(true);
